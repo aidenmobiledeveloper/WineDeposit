@@ -1,0 +1,29 @@
+default_platform(:ios)
+
+platform :ios do
+  desc "Run unit tests on an iOS simulator"
+  lane :test do
+    run_tests(
+      project: "WineDeposit.xcodeproj",
+      scheme: "WineDeposit",
+      device: "iPhone 16 Pro"
+    )
+  end
+
+  desc "Build and upload to TestFlight (requires App Store Connect API credentials)"
+  lane :beta do
+    api_key = app_store_connect_api_key(
+      key_id: ENV.fetch("APP_STORE_CONNECT_KEY_ID"),
+      issuer_id: ENV.fetch("APP_STORE_CONNECT_ISSUER_ID"),
+      key_content: ENV.fetch("APP_STORE_CONNECT_KEY_CONTENT"),
+      is_key_content_base64: true
+    )
+
+    build_app(
+      project: "WineDeposit.xcodeproj",
+      scheme: "WineDeposit",
+      export_method: "app-store"
+    )
+    upload_to_testflight(api_key: api_key)
+  end
+end

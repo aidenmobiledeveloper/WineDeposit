@@ -1,0 +1,33 @@
+name: iOS Delivery Artifact
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  archive:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app
+
+      - name: Create unsigned archive
+        run: |
+          xcodebuild archive \
+            -project WineDeposit.xcodeproj \
+            -scheme WineDeposit \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/WineDeposit.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Upload archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: WineDeposit-${{ github.ref_name }}
+          path: ${{ runner.temp }}/WineDeposit.xcarchive
+          retention-days: 14
