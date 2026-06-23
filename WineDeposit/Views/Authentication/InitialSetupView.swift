@@ -3,11 +3,11 @@ import SwiftUI
 
 struct InitialSetupView: View {
     @Environment(\.modelContext) private var modelContext
-    @EnvironmentObject private var session: SessionStore
 
     @State private var employeeID = "M001"
     @State private var name = ""
     @State private var pin = ""
+    @State private var signatureData: Data?
     @State private var masterPassword = ""
     @State private var errorMessage: String?
 
@@ -15,6 +15,7 @@ struct InitialSetupView: View {
         !name.trimmingCharacters(in: .whitespaces).isEmpty
             && pin.count == 4
             && pin.allSatisfy(\.isNumber)
+            && signatureData != nil
             && masterPassword.count >= 8
     }
 
@@ -37,6 +38,11 @@ struct InitialSetupView: View {
                         .onChange(of: pin) { _, value in
                             pin = String(value.filter(\.isNumber).prefix(4))
                         }
+                }
+
+                Section("店長簽名") {
+                    SignaturePad(signatureData: $signatureData)
+                        .frame(minHeight: 220)
                 }
 
                 Section("最高權限主密碼") {
@@ -72,6 +78,7 @@ struct InitialSetupView: View {
             id: employeeID.trimmingCharacters(in: .whitespaces).uppercased(),
             name: name.trimmingCharacters(in: .whitespaces),
             passwordHash: PasswordHasher.hash(pin),
+            signatureData: signatureData,
             role: .manager
         )
 
@@ -79,7 +86,6 @@ struct InitialSetupView: View {
             try MasterPasswordStore().set(masterPassword)
             modelContext.insert(manager)
             try modelContext.save()
-            _ = session.login(employee: manager, pin: pin)
         } catch {
             errorMessage = error.localizedDescription
         }

@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ManagerAuthenticationView: View {
     @Environment(\.dismiss) private var dismiss
-    @EnvironmentObject private var session: SessionStore
 
     let reason: String
     let onAuthorized: () -> Void
@@ -30,11 +29,6 @@ struct ManagerAuthenticationView: View {
                 Section("或輸入主密碼") {
                     SecureField("主密碼", text: $masterPassword)
                     Button("驗證主密碼") {
-                        guard let employee = session.currentEmployee,
-                              employee.isManager else {
-                            errorMessage = AuthorizationError.managerRequired.localizedDescription
-                            return
-                        }
                         if MasterPasswordStore().verify(masterPassword) {
                             complete()
                         } else {
@@ -66,11 +60,9 @@ struct ManagerAuthenticationView: View {
     }
 
     private func authenticateBiometrics() {
-        guard let employee = session.currentEmployee else { return }
         Task {
             do {
                 try await ManagerAuthorizationService().authenticate(
-                    employee: employee,
                     reason: reason
                 )
                 complete()

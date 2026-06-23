@@ -3,8 +3,6 @@ import SwiftUI
 
 @main
 struct WineDepositApp: App {
-    @StateObject private var session = SessionStore()
-
     private let modelContainer: ModelContainer = {
         let schema = Schema([
             Employee.self,
@@ -51,7 +49,6 @@ struct WineDepositApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environmentObject(session)
         }
         .modelContainer(modelContainer)
     }

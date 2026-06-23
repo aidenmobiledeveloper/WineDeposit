@@ -21,6 +21,7 @@ final class Employee {
     var name: String = ""
     var passwordHash: String = ""
     var roleRawValue: String = EmployeeRole.staff.rawValue
+    var signatureData: Data?
     var createdAt: Date = Date()
 
     @Relationship(deleteRule: .nullify, inverse: \WineRecord.handler)
@@ -30,11 +31,13 @@ final class Employee {
         id: String,
         name: String,
         passwordHash: String,
+        signatureData: Data? = nil,
         role: EmployeeRole = .staff
     ) {
         self.id = id
         self.name = name
         self.passwordHash = passwordHash
+        self.signatureData = signatureData
         self.roleRawValue = role.rawValue
     }
 

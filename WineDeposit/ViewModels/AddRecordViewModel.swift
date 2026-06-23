@@ -7,7 +7,6 @@ final class AddRecordViewModel: ObservableObject {
     @Published var customerName = ""
     @Published var itemName = ""
     @Published var quantity = 1
-    @Published var signatureData: Data?
     @Published var needsCustomerReview = false
     @Published var needsItemReview = false
     @Published var alertMessage: String?
@@ -16,7 +15,6 @@ final class AddRecordViewModel: ObservableObject {
         !customerName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && !itemName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && quantity > 0
-            && signatureData != nil
     }
 
     func apply(scanResult: OCRScanResult) {
@@ -49,7 +47,7 @@ final class AddRecordViewModel: ObservableObject {
             customerName: customerName.trimmingCharacters(in: .whitespacesAndNewlines),
             itemName: itemName.trimmingCharacters(in: .whitespacesAndNewlines),
             quantity: quantity,
-            signatureData: signatureData,
+            signatureData: employee.signatureData,
             handler: employee
         )
         context.insert(record)
@@ -64,7 +62,7 @@ enum ValidationError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .incompleteRecord: "請填妥所有欄位並完成簽名。"
+        case .incompleteRecord: "請填妥所有寄酒欄位。"
         case .invalidPIN: "PIN 必須為 4 位數字。"
         case .duplicateEmployeeID: "員工編號已存在。"
         }

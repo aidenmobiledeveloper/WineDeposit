@@ -3,7 +3,6 @@ import SwiftUI
 
 struct RecordsView: View {
     @Environment(\.modelContext) private var modelContext
-    @EnvironmentObject private var session: SessionStore
     @StateObject private var viewModel = RecordListViewModel()
 
     @State private var showsAddRecord = false

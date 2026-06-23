@@ -2,20 +2,17 @@ import SwiftData
 import SwiftUI
 
 struct RootView: View {
-    @EnvironmentObject private var session: SessionStore
     @Query private var employees: [Employee]
 
     var body: some View {
         Group {
             if employees.isEmpty {
                 InitialSetupView()
-            } else if session.isAuthenticated {
-                MainSplitView()
             } else {
-                LoginView()
+                MainSplitView()
             }
         }
-        .animation(.snappy, value: session.isAuthenticated)
+        .animation(.snappy, value: employees.isEmpty)
     }
 }
 
@@ -47,7 +44,6 @@ enum AppSection: String, CaseIterable, Identifiable {
 }
 
 struct MainSplitView: View {
-    @EnvironmentObject private var session: SessionStore
     @State private var selection: AppSection? = .dashboard
 
     var body: some View {
@@ -57,24 +53,6 @@ struct MainSplitView: View {
                     .tag(section)
             }
             .navigationTitle("寄酒管理")
-            .safeAreaInset(edge: .bottom) {
-                if let employee = session.currentEmployee {
-                    HStack(spacing: 12) {
-                        EmployeeAvatar(employee: employee, size: 38)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(employee.name).font(.subheadline.bold())
-                            Text(employee.role.displayName)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Button("登出", action: session.logout)
-                            .buttonStyle(.borderless)
-                    }
-                    .padding()
-                    .background(.bar)
-                }
-            }
         } detail: {
             switch selection ?? .dashboard {
             case .dashboard:

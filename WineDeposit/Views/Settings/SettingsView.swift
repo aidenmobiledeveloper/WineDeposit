@@ -2,13 +2,14 @@ import SwiftData
 import SwiftUI
 
 struct SettingsView: View {
-    @EnvironmentObject private var session: SessionStore
     @Query(sort: \WineRecord.date, order: .reverse) private var records: [WineRecord]
 
     @State private var exportURL: URL?
     @State private var newMasterPassword = ""
     @State private var confirmation = ""
     @State private var message: String?
+    @State private var showsManagerAuthorization = false
+    @State private var isManagerAuthorized = false
 
     var body: some View {
         Form {
@@ -27,7 +28,7 @@ struct SettingsView: View {
             }
 
             Section("手動 CSV 備份") {
-                if session.currentEmployee?.isManager == true {
+                if isManagerAuthorized {
                     if let exportURL {
                         ShareLink(item: exportURL) {
                             Label("分享最新備份", systemImage: "square.and.arrow.up")
@@ -41,6 +42,9 @@ struct SettingsView: View {
                 } else {
                     Label("CSV 匯出僅限店長", systemImage: "lock.fill")
                         .foregroundStyle(.secondary)
+                    Button("驗證店長權限") {
+                        showsManagerAuthorization = true
+                    }
                 }
             }
 
@@ -51,7 +55,7 @@ struct SettingsView: View {
                 LabeledContent("其他品項", value: "\(ExpirationRuleEngine.defaultDays) 天")
             }
 
-            if session.currentEmployee?.isManager == true {
+            if isManagerAuthorized {
                 Section("變更最高權限主密碼") {
                     SecureField("新主密碼（至少 8 個字元）", text: $newMasterPassword)
                     SecureField("再次輸入", text: $confirmation)
@@ -76,6 +80,13 @@ struct SettingsView: View {
             Button("好") { message = nil }
         } message: {
             Text(message ?? "")
+        }
+        .sheet(isPresented: $showsManagerAuthorization) {
+            ManagerAuthenticationView(
+                reason: "備份與系統設定需要店長授權"
+            ) {
+                isManagerAuthorized = true
+            }
         }
     }
 

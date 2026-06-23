@@ -3,12 +3,13 @@ import SwiftUI
 
 struct RecordDetailView: View {
     @Environment(\.modelContext) private var modelContext
-    @EnvironmentObject private var session: SessionStore
     @Bindable var record: WineRecord
 
     @State private var showsEdit = false
     @State private var showsAuthorization = false
     @State private var showsRedeemConfirmation = false
+    @State private var showsRedeemEmployeeVerification = false
+    @State private var verifiedRedeemEmployee: Employee?
     @State private var errorMessage: String?
 
     var body: some View {
@@ -82,12 +83,30 @@ struct RecordDetailView: View {
                 showsEdit = true
             }
         }
+        .sheet(
+            isPresented: $showsRedeemEmployeeVerification,
+            onDismiss: {
+                guard let employee = verifiedRedeemEmployee else { return }
+                verifiedRedeemEmployee = nil
+                redeem(as: employee)
+            }
+        ) {
+            EmployeePINVerificationView(
+                reason: "請驗證本筆核銷的經手員工"
+            ) { employee in
+                verifiedRedeemEmployee = employee
+            }
+            .presentationDetents([.large])
+        }
         .confirmationDialog(
             "確定核銷這筆寄酒？",
             isPresented: $showsRedeemConfirmation,
             titleVisibility: .visible
         ) {
-            Button("確認核銷") { redeem() }
+            Button("確認核銷") {
+                verifiedRedeemEmployee = nil
+                showsRedeemEmployeeVerification = true
+            }
             Button("取消", role: .cancel) {}
         } message: {
             Text("核銷會記錄目前登入員工與時間。")
@@ -105,8 +124,7 @@ struct RecordDetailView: View {
         }
     }
 
-    private func redeem() {
-        guard let employee = session.currentEmployee else { return }
+    private func redeem(as employee: Employee) {
         record.redeemedAt = .now
         record.redeemedByEmployeeID = employee.id
         record.redeemedByName = employee.name

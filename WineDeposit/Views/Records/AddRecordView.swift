@@ -4,9 +4,10 @@ import SwiftUI
 struct AddRecordView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
-    @EnvironmentObject private var session: SessionStore
     @StateObject private var viewModel = AddRecordViewModel()
     @State private var showsScanner = false
+    @State private var showsEmployeeVerification = false
+    @State private var verifiedEmployee: Employee?
     @State private var errorMessage: String?
     @State private var isSaving = false
 
@@ -41,14 +42,9 @@ struct AddRecordView: View {
                     Stepper("數量：\(viewModel.quantity) 瓶", value: $viewModel.quantity, in: 1...999)
                 }
 
-                Section("員工簽名") {
-                    SignaturePad(signatureData: $viewModel.signatureData)
-                        .frame(minHeight: 220)
-                }
-
                 if !viewModel.canSave {
                     Section {
-                        Label("客戶、品項、數量及簽名皆為必填。", systemImage: "info.circle")
+                        Label("客戶、品項及數量皆為必填。", systemImage: "info.circle")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -61,7 +57,10 @@ struct AddRecordView: View {
                     Button("取消") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("儲存") { save() }
+                    Button("儲存") {
+                        verifiedEmployee = nil
+                        showsEmployeeVerification = true
+                    }
                         .disabled(!viewModel.canSave || isSaving)
                 }
             }
@@ -70,6 +69,21 @@ struct AddRecordView: View {
                 ScannerView { result in
                     viewModel.apply(scanResult: result)
                 }
+            }
+            .sheet(
+                isPresented: $showsEmployeeVerification,
+                onDismiss: {
+                    guard let employee = verifiedEmployee else { return }
+                    verifiedEmployee = nil
+                    save(as: employee)
+                }
+            ) {
+                EmployeePINVerificationView(
+                    reason: "請驗證本筆寄酒的經手員工"
+                ) { employee in
+                    verifiedEmployee = employee
+                }
+                .presentationDetents([.large])
             }
             .alert(
                 "請人工確認",
@@ -96,9 +110,9 @@ struct AddRecordView: View {
         }
     }
 
-    private func save() {
+    private func save(as employee: Employee) {
         guard !isSaving,
-              let employee = session.currentEmployee else { return }
+              viewModel.canSave else { return }
         isSaving = true
 
         do {
